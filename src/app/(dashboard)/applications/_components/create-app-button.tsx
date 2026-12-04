@@ -37,7 +37,6 @@ import {
   type OAuthApplicationType,
   validateOAuthRedirectUri,
 } from '@/lib/oauth-redirect-uri';
-import { authClient } from '@/server/auth/client';
 
 type CreateApplicationFormValues = {
   applicationType: OAuthApplicationType;
@@ -95,26 +94,29 @@ export function CreateApplicationButton() {
       return;
     }
 
-    const result = await authClient.oauth2.createClient({
-      client_name: data.name.trim(),
-      redirect_uris: uris,
-      token_endpoint_auth_method:
-        data.clientAuthentication === 'public' ? 'none' : 'client_secret_basic',
-      type: data.applicationType,
+    const response = await fetch('/api/clients', {
+      body: JSON.stringify({
+        applicationType: data.applicationType,
+        clientAuthentication: data.clientAuthentication,
+        name: data.name.trim(),
+        redirectUris: uris,
+      }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
     });
-
-    if (result.error) {
+    if (!response.ok) {
       toast.error('建立應用程式時發生錯誤', {
-        description: result.error.message,
+        description: `HTTP ${response.status}`,
       });
       return;
     }
+    const created = (await response.json()) as { client_secret?: string };
 
     await queryClient.invalidateQueries({
       queryKey: ['authClient.oauth2.getClients'],
     });
-    if (result.data?.client_secret) {
-      setCreatedClientSecret(result.data.client_secret);
+    if (created.client_secret) {
+      setCreatedClientSecret(created.client_secret);
     } else {
       onOpenChange(false);
     }
@@ -150,7 +152,7 @@ export function CreateApplicationButton() {
             </p>
             <div className="flex gap-2">
               <Input
-                className="select-all font-mono text-sm"
+                className="font-mono text-sm select-all"
                 readOnly
                 value={createdClientSecret}
               />
@@ -219,8 +221,7 @@ export function CreateApplicationButton() {
                         </NativeSelectOption>
                       </NativeSelect>
                       <FieldDescription>
-                        原生應用程式可使用反向網域 deep link，且不會取得 Client
-                        Token。
+                        原生應用程式可使用反向網域 deep link。
                       </FieldDescription>
                     </Field>
                   )}
@@ -246,8 +247,8 @@ export function CreateApplicationButton() {
                         </NativeSelectOption>
                       </NativeSelect>
                       <FieldDescription>
-                        Web 或原生只代表應用程式類型，不會決定是否使用 Client
-                        Secret。
+                        Public 適合手機和純瀏覽器應用程式；Confidential
+                        需要能安全保存 Secret 的後端。
                       </FieldDescription>
                     </Field>
                   )}
@@ -255,6 +256,9 @@ export function CreateApplicationButton() {
 
                 <Field>
                   <FieldLabel>重新導向 URI</FieldLabel>
+                  <FieldDescription>
+                    Web 應用程式可使用 HTTPS 或 HTTP loopback URI。
+                  </FieldDescription>
                   <div className="space-y-3">
                     {redirectUris.fields.map((redirectUri, index) => (
                       <Controller
@@ -310,8 +314,8 @@ export function CreateApplicationButton() {
                     新增 URI
                   </Button>
                   <FieldDescription>
-                    Web 應用程式使用 HTTPS 或 HTTP loopback
-                    URI；原生應用程式亦可使用 deep link。
+                    Web 應用程式使用 HTTPS URI；原生應用程式可使用 HTTP loopback
+                    或 deep link。
                   </FieldDescription>
                 </Field>
               </FieldGroup>

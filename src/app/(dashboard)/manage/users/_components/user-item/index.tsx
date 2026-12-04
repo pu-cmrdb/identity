@@ -33,7 +33,7 @@ export function UserItem({ user }: UserItemProps) {
         <ItemTitle>
           {user.displayUsername ?? user.username}
 
-          <span className="font-normal text-muted-foreground">{user.name}</span>
+          <span className="text-muted-foreground font-normal">{user.name}</span>
         </ItemTitle>
 
         <ItemDescription>{user.email}</ItemDescription>

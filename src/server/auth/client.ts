@@ -1,5 +1,8 @@
 import {
   adminClient,
+  emailOTPClient,
+  inferAdditionalFields,
+  phoneNumberClient,
   jwtClient,
   usernameClient,
 } from 'better-auth/client/plugins';
@@ -8,15 +11,19 @@ import { auditLogClient } from 'better-auth-audit-logs/client';
 import { createAuthClient } from 'better-auth/react';
 import { oauthProviderClient } from '@better-auth/oauth-provider/client';
 import { passkeyClient } from '@better-auth/passkey/client';
+import type { auth } from './config';
 
 export const authClient = createAuthClient({
   plugins: [
     apiKeyClient(),
     auditLogClient(),
+    emailOTPClient(),
+    inferAdditionalFields<typeof auth>(),
     adminClient(),
     jwtClient(),
     oauthProviderClient(),
     passkeyClient(),
+    phoneNumberClient(),
     usernameClient(),
   ],
 });

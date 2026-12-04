@@ -6,11 +6,11 @@
         {
           "external": {
             "command": "scripts/format.sh",
-            "arguments": ["{buffer_path}"],
-          },
+            "arguments": ["{buffer_path}"]
+          }
         },
-        { "code_action": "source.fixAll.eslint" },
-      ],
+        { "code_action": "source.fixAll.eslint" }
+      ]
     },
     "TSX": {
       "format_on_save": "on",
@@ -18,11 +18,11 @@
         {
           "external": {
             "command": "scripts/format.sh",
-            "arguments": ["{buffer_path}"],
-          },
+            "arguments": ["{buffer_path}"]
+          }
         },
-        { "code_action": "source.fixAll.eslint" },
-      ],
+        { "code_action": "source.fixAll.eslint" }
+      ]
     },
     "JavaScript": {
       "format_on_save": "on",
@@ -30,11 +30,11 @@
         {
           "external": {
             "command": "scripts/format.sh",
-            "arguments": ["{buffer_path}"],
-          },
+            "arguments": ["{buffer_path}"]
+          }
         },
-        { "code_action": "source.fixAll.eslint" },
-      ],
-    },
-  },
+        { "code_action": "source.fixAll.eslint" }
+      ]
+    }
+  }
 }

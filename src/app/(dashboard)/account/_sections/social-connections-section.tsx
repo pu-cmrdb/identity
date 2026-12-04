@@ -15,7 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { authClient } from '@/server/auth/client';
 
-export function SocialConnectionsSection() {
+export function SocialConnectionsSection({
+  discordEnabled,
+}: {
+  discordEnabled: boolean;
+}) {
   const queryClient = useQueryClient();
 
   const { data: accounts } = useQuery({
@@ -30,8 +34,8 @@ export function SocialConnectionsSection() {
   });
 
   const { isPending: isUnlinkingDiscord, mutate: unlinkDiscord } = useMutation({
-    mutationFn: async () => {
-      const result = await authClient.unlinkAccount({ providerId: 'discord' });
+    mutationFn: async (accountId: string) => {
+      const result = await authClient.unlinkAccount({ accountId });
 
       if (result.error) {
         toast.error('解除連繫時發生錯誤', {
@@ -49,51 +53,53 @@ export function SocialConnectionsSection() {
 
   return (
     <section className="space-y-2">
-      <h2 className="font-bold text-lg">社交連繫</h2>
+      <h2 className="text-lg font-bold">社交連繫</h2>
 
       <p className="text-muted-foreground">
         連結社交帳號後，可直接使用第三方帳號登入，無需輸入密碼
       </p>
 
-      <div className="my-4">
-        {accounts ? (
-          <Item variant="outline">
-            <ItemMedia variant="icon">
-              <DiscordIcon className="size-6 text-[#454FBF] dark:text-[#5865F2]" />
-            </ItemMedia>
+      {discordEnabled ? (
+        <div className="my-4">
+          {accounts ? (
+            <Item variant="outline">
+              <ItemMedia variant="icon">
+                <DiscordIcon className="size-6 text-[#454FBF] dark:text-[#5865F2]" />
+              </ItemMedia>
 
-            <ItemContent>
-              <ItemTitle>Discord</ItemTitle>
-            </ItemContent>
+              <ItemContent>
+                <ItemTitle>Discord</ItemTitle>
+              </ItemContent>
 
-            <ItemActions>
-              {hasDiscordLinked ? (
-                <Button
-                  disabled={isUnlinkingDiscord}
-                  onClick={() => unlinkDiscord()}
-                  variant="outline"
-                >
-                  {isUnlinkingDiscord && <Spinner />}
-                  解除連接
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => {
-                    void authClient.linkSocial({
-                      callbackURL: window.location.href,
-                      provider: 'discord',
-                    });
-                  }}
-                >
-                  連接
-                </Button>
-              )}
-            </ItemActions>
-          </Item>
-        ) : (
-          <Spinner />
-        )}
-      </div>
+              <ItemActions>
+                {hasDiscordLinked ? (
+                  <Button
+                    disabled={isUnlinkingDiscord}
+                    onClick={() => unlinkDiscord(hasDiscordLinked.id)}
+                    variant="outline"
+                  >
+                    {isUnlinkingDiscord && <Spinner />}
+                    解除連接
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      void authClient.linkSocial({
+                        callbackURL: window.location.href,
+                        provider: 'discord',
+                      });
+                    }}
+                  >
+                    連接
+                  </Button>
+                )}
+              </ItemActions>
+            </Item>
+          ) : (
+            <Spinner />
+          )}
+        </div>
+      ) : null}
     </section>
   );
 }

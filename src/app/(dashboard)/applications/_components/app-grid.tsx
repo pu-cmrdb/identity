@@ -78,16 +78,16 @@ export function ApplicationGrid() {
     <div className="divide-y border-y">
       {data.map((app) => (
         <Link
-          className="flex items-start justify-between gap-4 px-2 py-6 transition-colors hover:bg-muted/40"
+          className="hover:bg-muted/40 flex items-start justify-between gap-4 px-2 py-6 transition-colors"
           href={`/application/${app.client_id}`}
           key={app.client_id}
         >
           <div className="min-w-0 space-y-3">
             <div>
-              <h2 className="truncate font-medium text-lg">
+              <h2 className="truncate text-lg font-medium">
                 {app.client_name || '未命名應用程式'}
               </h2>
-              <p className="font-mono text-muted-foreground text-xs">
+              <p className="text-muted-foreground font-mono text-xs">
                 {app.client_id}
               </p>
             </div>
@@ -101,7 +101,7 @@ export function ApplicationGrid() {
                   className="flex min-w-0 items-center gap-1 truncate"
                   key={uri}
                 >
-                  <ExternalLinkIcon className="size-3 shrink-0 text-muted-foreground" />
+                  <ExternalLinkIcon className="text-muted-foreground size-3 shrink-0" />
                   <span className="truncate">{uri}</span>
                 </p>
               ))}

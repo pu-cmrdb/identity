@@ -1,17 +1,17 @@
-import { dirname } from 'path';
-import { mkdirSync } from 'fs';
+import { dirname } from "path";
+import { mkdirSync } from "fs";
 
-import { env } from '@/env';
+import { env } from "@/env";
 
-import type { Config } from 'drizzle-kit';
+import type { Config } from "drizzle-kit";
 
-mkdirSync(dirname(env.DATABASE_URL.replace('file:', '')), { recursive: true });
+mkdirSync(dirname(env.DATABASE_URL.replace("file:", "")), { recursive: true });
 
 export default {
   dbCredentials: {
     url: env.DATABASE_URL,
   },
-  dialect: 'sqlite',
-  schema: './src/server/database/schema.ts',
-  tablesFilter: ['identity_*'],
+  dialect: "sqlite",
+  schema: "./src/server/database/schema.ts",
+  tablesFilter: ["identity_*"],
 } satisfies Config;

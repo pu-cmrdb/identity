@@ -65,7 +65,9 @@ export function AuthorizeConfirmation({
       returnUrl.searchParams.set(key, value);
     });
 
-    router.push(`/login?continue=${encodeURIComponent(returnUrl.toString())}`);
+    router.push(
+      `/login?callbackURL=${encodeURIComponent(returnUrl.toString())}`,
+    );
     void authClient.signOut();
   };
 
@@ -121,7 +123,7 @@ export function AuthorizeConfirmation({
         </div>
 
         <CardContent className="space-y-4">
-          <div className="font-medium text-muted-foreground text-sm">
+          <div className="text-muted-foreground text-sm font-medium">
             這將會允許
             {clientName}：
           </div>

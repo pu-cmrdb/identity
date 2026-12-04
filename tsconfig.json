@@ -23,16 +23,16 @@
     "jsx": "react-jsx",
     "plugins": [
       {
-        "name": "next",
-      },
+        "name": "next"
+      }
     ],
     "incremental": true,
     "types": ["bun-types"],
 
     /* Path Aliases */
     "paths": {
-      "@/*": ["./src/*"],
-    },
+      "@/*": ["./src/*"]
+    }
   },
   "include": [
     "next-env.d.ts",
@@ -44,7 +44,7 @@
     "src/app/.well-known/**/*.ts",
     "src/app/.well-known/**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "generated"],
+  "exclude": ["node_modules", "generated"]
 }

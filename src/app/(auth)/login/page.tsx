@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card';
 
 import { LoginForm } from './_components/login-form';
+import { env } from '@/env';
 
 export default function LoginPage() {
   return (
@@ -22,7 +23,12 @@ export default function LoginPage() {
 
         <CardContent>
           <Suspense>
-            <LoginForm />
+            <LoginForm
+              discordEnabled={Boolean(
+                env.BETTER_AUTH_DISCORD_CLIENT_ID
+                  && env.BETTER_AUTH_DISCORD_CLIENT_SECRET,
+              )}
+            />
           </Suspense>
         </CardContent>
       </Card>

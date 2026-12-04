@@ -19,10 +19,7 @@
       }
     }
   },
-  "forwardPorts": [
-    3000,
-    4983
-  ],
+  "forwardPorts": [3000, 4983],
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {
       "moby": false

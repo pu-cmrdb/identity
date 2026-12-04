@@ -81,6 +81,7 @@ export function CreateUserButton() {
     const result = await authClient.admin.createUser({
       data: {
         displayUsername: data.displayUsername,
+        emailVerified: true,
         username: data.name,
       },
       email: data.email,

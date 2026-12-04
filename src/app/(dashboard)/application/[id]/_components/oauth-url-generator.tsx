@@ -24,6 +24,7 @@ const SCOPES = [
 ];
 
 type OAuthUrlGeneratorProps = {
+  allowedScopes: string[];
   redirectUris: string[];
   clientId: string;
 };
@@ -44,19 +45,18 @@ function randomBase64Url(byteLength: number) {
 
 async function createPkcePair(): Promise<PkcePair> {
   const verifier = randomBase64Url(32);
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(verifier),
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
   );
-  const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+  const challenge = btoa(String.fromCharCode(...digest))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/u, '');
-
   return { challenge, state: randomBase64Url(16), verifier };
 }
 
 export function OAuthUrlGenerator({
+  allowedScopes,
   clientId,
   redirectUris,
 }: OAuthUrlGeneratorProps) {
@@ -115,10 +115,10 @@ export function OAuthUrlGenerator({
   return (
     <section className="mt-12 border-t pt-10">
       <div className="mb-6">
-        <h2 className="font-semibold text-2xl tracking-tight">
+        <h2 className="text-2xl font-semibold tracking-tight">
           OAuth2 URL 產生器
         </h2>
-        <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
           選擇應用程式需要的 scope 與重新導向
           URI，產生可分享給使用者的授權連結。
         </p>
@@ -126,36 +126,38 @@ export function OAuthUrlGenerator({
 
       <div className="space-y-6">
         <div className="space-y-3">
-          <p className="font-medium text-sm">Scopes</p>
-          <div className="grid gap-x-8 gap-y-3 border-y bg-muted/30 px-4 py-4 sm:grid-cols-2">
-            {SCOPES.map((scope) => (
-              <label
-                className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted"
-                htmlFor={`oauth-scope-${scope.value}`}
-                key={scope.value}
-              >
-                <Checkbox
-                  checked={selectedScopes.includes(scope.value)}
-                  id={`oauth-scope-${scope.value}`}
-                  onCheckedChange={(checked) =>
-                    toggleScope(scope.value, checked)
-                  }
-                />
-                <span className="min-w-0">
-                  <span className="block font-medium text-sm">
-                    {scope.label}
+          <p className="text-sm font-medium">Scopes</p>
+          <div className="bg-muted/30 grid gap-x-8 gap-y-3 border-y px-4 py-4 sm:grid-cols-2">
+            {SCOPES.filter((scope) => allowedScopes.includes(scope.value)).map(
+              (scope) => (
+                <label
+                  className="hover:bg-muted flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 transition-colors"
+                  htmlFor={`oauth-scope-${scope.value}`}
+                  key={scope.value}
+                >
+                  <Checkbox
+                    checked={selectedScopes.includes(scope.value)}
+                    id={`oauth-scope-${scope.value}`}
+                    onCheckedChange={(checked) =>
+                      toggleScope(scope.value, checked)
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">
+                      {scope.label}
+                    </span>
+                    <span className="text-muted-foreground block text-xs">
+                      {scope.description}
+                    </span>
                   </span>
-                  <span className="block text-muted-foreground text-xs">
-                    {scope.description}
-                  </span>
-                </span>
-              </label>
-            ))}
+                </label>
+              ),
+            )}
           </div>
         </div>
 
         <div className="space-y-3">
-          <label className="font-medium text-sm" htmlFor="oauth-redirect-uri">
+          <label className="text-sm font-medium" htmlFor="oauth-redirect-uri">
             重新導向 URI
           </label>
           <NativeSelect
@@ -178,8 +180,8 @@ export function OAuthUrlGenerator({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-medium text-sm">PKCE Code Verifier</p>
-              <p className="mt-1 text-muted-foreground text-xs">
+              <p className="text-sm font-medium">PKCE Code Verifier</p>
+              <p className="text-muted-foreground mt-1 text-xs">
                 請由應用程式暫時保存，並在交換 Token 時以 code_verifier 傳送。
               </p>
             </div>
@@ -195,7 +197,7 @@ export function OAuthUrlGenerator({
           </div>
           <div className="flex gap-2">
             <Input
-              className="h-11 min-w-0 flex-1 select-all rounded-xl font-sans text-sm"
+              className="h-11 min-w-0 flex-1 rounded-xl font-sans text-sm select-all"
               readOnly
               value={codeVerifier || '請先產生 PKCE'}
             />
@@ -215,10 +217,10 @@ export function OAuthUrlGenerator({
         </div>
 
         <div className="space-y-3">
-          <p className="font-medium text-sm">產生的授權 URL</p>
+          <p className="text-sm font-medium">產生的授權 URL</p>
           <div className="flex gap-2">
             <Input
-              className="h-11 min-w-0 flex-1 select-all rounded-xl font-sans text-sm"
+              className="h-11 min-w-0 flex-1 rounded-xl font-sans text-sm select-all"
               readOnly
               value={authorizationUrl || '請先產生 PKCE'}
             />

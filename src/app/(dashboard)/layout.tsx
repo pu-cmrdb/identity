@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children }: LayoutProps<'/'>) {
   if (!session) {
     const headersList = await headers();
     const pathname = headersList.get('x-pathname') ?? '/';
-    redirect(`/login?continue=${encodeURIComponent(pathname)}`);
+    redirect(`/login?callbackURL=${encodeURIComponent(pathname)}`);
   }
 
   return (

@@ -58,6 +58,13 @@ export function validateOAuthRedirectUri(
     return 'Loopback host 必須完整使用 localhost、127.0.0.1 或 [::1]';
   }
 
+  if (applicationType === 'web') {
+    return (parsed.protocol === 'https:' && !isLoopback)
+      || (parsed.protocol === 'http:' && isLoopback)
+      ? null
+      : 'Web 應用程式必須使用 HTTPS 或 HTTP loopback URI';
+  }
+
   if (parsed.protocol === 'http:') {
     return isLoopback
       ? null
@@ -66,10 +73,6 @@ export function validateOAuthRedirectUri(
 
   if (parsed.protocol === 'https:') {
     return isLoopback ? 'Loopback 回呼網址必須使用 HTTP' : null;
-  }
-
-  if (applicationType === 'web') {
-    return 'Web 應用程式必須使用 HTTPS，或 HTTP loopback URI';
   }
 
   const scheme = parsed.protocol.slice(0, -1);

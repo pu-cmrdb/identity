@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "assist": {
     "actions": {
       "preset": "recommended",
@@ -20,7 +20,12 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["src/**/*", "!src/components/ui/**/*"]
+    "includes": [
+      "src/**/*",
+      "scripts/oauth-smoke.ts",
+      "!src/components/ui/**/*",
+      "!src/server/database/schema/auth.ts"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -43,7 +48,7 @@
     "enabled": true,
     "rules": {
       "nursery": {
-        "useSortedClasses": "on"
+        "useTailwindSortedClasses": "on"
       },
       "preset": "recommended",
       "style": {

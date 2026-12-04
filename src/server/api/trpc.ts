@@ -8,7 +8,7 @@
  */
 
 import { TRPCError, initTRPC } from '@trpc/server';
-import { ArkErrors } from 'arktype';
+import { ArkErrors, flatByPath } from 'arktype';
 
 import superjson from 'superjson';
 
@@ -52,7 +52,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       data: {
         ...shape.data,
         validationError:
-          error.cause instanceof ArkErrors ? error.cause.flatByPath : null,
+          error.cause instanceof ArkErrors ? flatByPath(error.cause) : null,
       },
     };
   },

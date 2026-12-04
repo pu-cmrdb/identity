@@ -59,15 +59,15 @@ identity/
 
 Better Auth 負責所有認證邏輯，載入以下 plugins：
 
-| Plugin | 用途 |
-| --- | --- |
-| `admin` | 角色權限管理（`admin` / `user`） |
-| `auditLog` | 記錄所有認證事件 |
+| Plugin          | 用途                              |
+| --------------- | --------------------------------- |
+| `admin`         | 角色權限管理（`admin` / `user`）  |
+| `auditLog`      | 記錄所有認證事件                  |
 | `oauthProvider` | 將此服務作為 OAuth2/OIDC Provider |
-| `username` | 自訂使用者名稱 |
-| `passkey` | WebAuthn Passkey 支援 |
-| `jwt` | JWT token 產生 |
-| `openAPI` | 自動產生 API 文件（`/reference`） |
+| `username`      | 自訂使用者名稱                    |
+| `passkey`       | WebAuthn Passkey 支援             |
+| `jwt`           | JWT token 產生                    |
+| `openAPI`       | 自動產生 API 文件（`/reference`） |
 
 OAuth2/OIDC 支援的 scopes：`openid`、`profile`、`email`、`offline_access`。
 
@@ -75,24 +75,24 @@ OAuth2/OIDC 支援的 scopes：`openid`、`profile`、`email`、`offline_access`
 
 ### 核心資料表
 
-| 資料表 | 說明 |
-| --- | --- |
-| `users` | 使用者基本資料，含 `username`、`role`、`banned` 等自訂欄位 |
-| `sessions` | 登入 session，含 IP 與 user agent |
-| `accounts` | OAuth 第三方帳號連結（Discord 等） |
-| `verifications` | 電子郵件驗證碼 |
-| `passkeys` | WebAuthn 金鑰資料 |
-| `audit_logs` | 認證事件稽核記錄，含 severity 與 metadata |
+| 資料表          | 說明                                                       |
+| --------------- | ---------------------------------------------------------- |
+| `users`         | 使用者基本資料，含 `username`、`role`、`banned` 等自訂欄位 |
+| `sessions`      | 登入 session，含 IP 與 user agent                          |
+| `accounts`      | OAuth 第三方帳號連結（Discord 等）                         |
+| `verifications` | 電子郵件驗證碼                                             |
+| `passkeys`      | WebAuthn 金鑰資料                                          |
+| `audit_logs`    | 認證事件稽核記錄，含 severity 與 metadata                  |
 
 ### OAuth2/OIDC 資料表
 
-| 資料表 | 說明 |
-| --- | --- |
-| `oauthClients` | 已註冊的 OAuth2 客戶端 |
-| `oauthAccessTokens` | 存取 token |
-| `oauthRefreshTokens` | 更新 token |
-| `oauthConsents` | 使用者授權記錄 |
-| `jwkss` | JWT 金鑰對 |
+| 資料表               | 說明                   |
+| -------------------- | ---------------------- |
+| `oauthClients`       | 已註冊的 OAuth2 客戶端 |
+| `oauthAccessTokens`  | 存取 token             |
+| `oauthRefreshTokens` | 更新 token             |
+| `oauthConsents`      | 使用者授權記錄         |
+| `jwkss`              | JWT 金鑰對             |
 
 ## 環境變數驗證
 

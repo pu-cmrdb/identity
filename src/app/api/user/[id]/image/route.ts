@@ -1,7 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { eq } from 'drizzle-orm';
-
-import { db, schema } from '@/server/database';
+import { db } from '@/server/database';
 import { hashEmail } from '@/lib/utils';
 
 import type { NextRequest } from 'next/server';
@@ -14,7 +12,7 @@ export async function GET(
 
   const result = await db.query.users.findFirst({
     columns: { email: true },
-    where: eq(schema.users.id, userId),
+    where: { id: userId },
   });
 
   if (!result) {

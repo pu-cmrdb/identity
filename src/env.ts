@@ -1,24 +1,8 @@
-import { ParseError, type } from 'arktype';
 import { createEnv } from '@t3-oss/env-nextjs';
+import z from 'zod';
 
 export const env = createEnv({
   emptyStringAsUndefined: true,
-  onInvalidAccess: (variable) => {
-    throw new Error(`❌ 嘗試在用戶端存取伺服器端 \`${variable}\` 環境變數`);
-  },
-  onValidationError: (issues) => {
-    const errorMessage = [
-      '❌ 環境變數驗證失敗',
-      '',
-      '錯誤詳情：',
-      ...issues.map((v) => v.message),
-      '',
-      '請檢查你的 .env 檔案或環境變數設定。',
-    ].join('\n');
-
-    console.error(errorMessage);
-    throw new ParseError(errorMessage);
-  },
   runtimeEnv: {
     APP_URL:
       process.env.NODE_ENV === 'production'
@@ -34,17 +18,28 @@ export const env = createEnv({
         : process.env.APP_DEV_URL,
     DATABASE_URL: process.env.DATABASE_URL,
     NODE_ENV: process.env.NODE_ENV,
+    SMTP_FROM: process.env.SMTP_FROM,
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_USER: process.env.SMTP_USER,
   },
   server: {
-    APP_URL: type('string.url'),
-    BETTER_AUTH_DISCORD_CLIENT_ID: type('string'),
-    BETTER_AUTH_DISCORD_CLIENT_SECRET: type('string'),
-    BETTER_AUTH_SECRET: type('string'),
-    BETTER_AUTH_URL: type('string.url'),
-    DATABASE_URL: type('string.url'),
-    NODE_ENV: type('"development" | "test" | "production" | undefined').pipe(
-      (v) => v ?? 'development',
-    ),
+    APP_URL: z.url(),
+    BETTER_AUTH_DISCORD_CLIENT_ID: z.string().optional(),
+    BETTER_AUTH_DISCORD_CLIENT_SECRET: z.string().optional(),
+    BETTER_AUTH_SECRET: z.string(),
+    BETTER_AUTH_URL: z.url(),
+    DATABASE_URL: z.url(),
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .optional()
+      .default('development'),
+    SMTP_FROM: z.string(),
+    SMTP_HOST: z.string(),
+    SMTP_PASSWORD: z.string().optional(),
+    SMTP_PORT: z.string().optional().default('587'),
+    SMTP_USER: z.string().optional(),
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

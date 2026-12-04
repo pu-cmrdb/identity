@@ -61,13 +61,16 @@ type LoginFormSchema = typeof LoginFormSchema.infer;
  *
  * @returns 完整的登入表單介面，包含驗證與錯誤訊息顯示
  */
-export function LoginForm() {
+export function LoginForm({ discordEnabled }: { discordEnabled: boolean }) {
   const [obfuscatePassword, setObfuscatePassword] = useState(true);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationEmail, setVerificationEmail] = useState('');
+  const [emailActionPending, setEmailActionPending] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackURL = searchParams.has('sig')
     ? `/api/auth/oauth2/authorize?${searchParams.toString()}`
-    : (searchParams.get('callbackUrl') ?? searchParams.get('continue') ?? '/');
+    : (searchParams.get('callbackURL') ?? '/');
 
   const form = useForm<LoginFormSchema>({
     defaultValues: {
@@ -146,6 +149,58 @@ export function LoginForm() {
   const onSubmit: React.SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     void submit(event);
+  };
+
+  const sendVerificationCode = async () => {
+    const email = form.getValues('identifier').trim().toLowerCase();
+    if (!type.keywords.string.email.allows(email)) {
+      form.setError('identifier', { message: '請先輸入有效的電子郵件' });
+      return;
+    }
+
+    setEmailActionPending(true);
+    try {
+      const result = await authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: 'email-verification',
+      });
+      if (result.error) {
+        form.setError('identifier', { message: result.error.message });
+        return;
+      }
+
+      setVerificationEmail(email);
+      setVerificationCode('');
+    } catch (error) {
+      form.setError('identifier', {
+        message: `無法寄送驗證碼：${String(error)}`,
+      });
+    } finally {
+      setEmailActionPending(false);
+    }
+  };
+
+  const verifyEmail = async () => {
+    setEmailActionPending(true);
+    try {
+      const result = await authClient.emailOtp.verifyEmail({
+        email: verificationEmail,
+        otp: verificationCode,
+      });
+      if (result.error) {
+        setVerificationCode('');
+        form.setError('identifier', { message: result.error.message });
+        return;
+      }
+
+      router.replace(callbackURL);
+    } catch (error) {
+      form.setError('identifier', {
+        message: `無法驗證電子郵件：${String(error)}`,
+      });
+    } finally {
+      setEmailActionPending(false);
+    }
   };
 
   // 預載入 Passkey 選項
@@ -241,6 +296,46 @@ export function LoginForm() {
               </Field>
             )}
           />
+
+          <Field>
+            {verificationEmail ? (
+              <>
+                <FieldLabel htmlFor="email-verification-code">
+                  電子郵件驗證碼
+                </FieldLabel>
+                <p className="text-muted-foreground text-xs">
+                  驗證碼已寄至 {verificationEmail}
+                </p>
+                <Input
+                  autoComplete="one-time-code"
+                  id="email-verification-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  onChange={(event) => setVerificationCode(event.target.value)}
+                  value={verificationCode}
+                />
+                <Button
+                  disabled={emailActionPending || verificationCode.length === 0}
+                  onClick={() => void verifyEmail()}
+                  type="button"
+                  variant="outline"
+                >
+                  {emailActionPending ? <Spinner /> : null}
+                  驗證電子郵件
+                </Button>
+              </>
+            ) : (
+              <Button
+                disabled={emailActionPending}
+                onClick={() => void sendVerificationCode()}
+                type="button"
+                variant="link"
+              >
+                {emailActionPending ? <Spinner /> : null}
+                寄送電子郵件驗證碼
+              </Button>
+            )}
+          </Field>
         </FieldGroup>
 
         <Field>
@@ -267,22 +362,24 @@ export function LoginForm() {
             <span>Passkey</span>
           </Button>
 
-          <Button
-            className={
-              'bg-[#5865F2] text-white hover:bg-[#454FBF] hover:text-white'
-            }
-            onClick={() => {
-              void authClient.signIn.social({
-                provider: 'discord',
-              });
-            }}
-            type="button"
-            variant="outline"
-          >
-            <DiscordIcon />
+          {discordEnabled ? (
+            <Button
+              className={
+                'bg-[#5865F2] text-white hover:bg-[#454FBF] hover:text-white'
+              }
+              onClick={() => {
+                void authClient.signIn.social({
+                  provider: 'discord',
+                });
+              }}
+              type="button"
+              variant="outline"
+            >
+              <DiscordIcon />
 
-            <span>Discord</span>
-          </Button>
+              <span>Discord</span>
+            </Button>
+          ) : null}
         </Field>
       </FieldSet>
     </form>

@@ -41,6 +41,7 @@ import {
 } from '@/lib/oauth-redirect-uri';
 import { ApplicationIconUpload } from './_components/application-icon-upload';
 import { OAuthUrlGenerator } from './_components/oauth-url-generator';
+import { ClientCredentialsSetup } from './_components/client-credentials-setup';
 
 type RotateClientSecretResult = { client_secret?: string };
 type RedirectUriField = { id: string; value: string };
@@ -72,6 +73,24 @@ export default function ApplicationPage() {
     },
     queryKey: ['authClient.oauth2.getClients', id],
   });
+  const { data: settings } = useQuery({
+    queryFn: async () => {
+      const response = await fetch(`/api/clients/${encodeURIComponent(id)}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json() as Promise<{
+        applicationType: 'web' | 'native';
+        authentication: string;
+        disabled: boolean;
+        signInScopes: string[];
+        serviceScopes: string[];
+        resources: string[];
+        isAdmin: boolean;
+      }>;
+    },
+    queryKey: ['oauth-client-settings', id],
+  });
 
   const saveApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,7 +101,7 @@ export default function ApplicationPage() {
     }
 
     const applicationType: OAuthApplicationType =
-      data?.type === 'native' ? 'native' : 'web';
+      settings?.applicationType === 'native' ? 'native' : 'web';
     const nextRedirectUris = (
       redirectUriFields?.map(({ value }) => value)
       ?? data?.redirect_uris
@@ -108,17 +127,15 @@ export default function ApplicationPage() {
     }
 
     setIsSavingApplication(true);
-    const result = await authClient.oauth2.updateClient({
-      client_id: id,
-      update: {
-        client_name: nextName,
-        redirect_uris: nextRedirectUris,
-      },
+    const response = await fetch(`/api/clients/${encodeURIComponent(id)}`, {
+      body: JSON.stringify({ name: nextName, redirectUris: nextRedirectUris }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH',
     });
 
-    if (result.error) {
+    if (!response.ok) {
       toast.error('更新應用程式名稱時發生錯誤', {
-        description: result.error.message,
+        description: `HTTP ${response.status}`,
       });
       setIsSavingApplication(false);
       return;
@@ -141,22 +158,23 @@ export default function ApplicationPage() {
 
   const resetToken = async () => {
     setIsResetting(true);
-    const result = await authClient.$fetch('/oauth2/client/rotate-secret', {
-      body: { client_id: id },
-      method: 'POST',
-    });
+    const response = await fetch(
+      `/api/clients/${encodeURIComponent(id)}/rotate`,
+      {
+        method: 'POST',
+      },
+    );
 
-    if (result.error) {
+    if (!response.ok) {
       toast.error('重設 Token 時發生錯誤', {
-        description: result.error.message,
+        description: `HTTP ${response.status}`,
       });
       setIsResetting(false);
       return;
     }
 
-    setToken(
-      (result.data as RotateClientSecretResult | null)?.client_secret ?? null,
-    );
+    const result = (await response.json()) as RotateClientSecretResult;
+    setToken(result.client_secret ?? null);
     setIsTokenCopied(false);
     setIsResetting(false);
     setIsResetDialogOpen(false);
@@ -193,7 +211,7 @@ export default function ApplicationPage() {
 
   const currentName = name ?? data.client_name ?? '';
   const applicationType: OAuthApplicationType =
-    data.type === 'native' ? 'native' : 'web';
+    settings?.applicationType === 'native' ? 'native' : 'web';
   const currentRedirectUriFields =
     redirectUriFields
     ?? data.redirect_uris.map((value) => ({ id: `existing:${value}`, value }));
@@ -209,7 +227,7 @@ export default function ApplicationPage() {
     <div className="min-h-screen">
       <main className="mx-auto max-w-4xl px-6 py-10 md:px-10 md:py-14">
         <Link
-          className="mb-10 inline-flex items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground mb-10 inline-flex items-center gap-2 text-sm transition-colors"
           href="/applications"
         >
           <ArrowLeftIcon className="size-4" />
@@ -217,11 +235,11 @@ export default function ApplicationPage() {
         </Link>
 
         <header className="mb-10">
-          <p className="mb-2 font-medium text-muted-foreground text-sm">
+          <p className="text-muted-foreground mb-2 text-sm font-medium">
             {currentName || '未命名應用程式'}
           </p>
-          <h1 className="font-semibold text-3xl tracking-tight">一般資訊</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
+          <h1 className="text-3xl font-semibold tracking-tight">一般資訊</h1>
+          <p className="text-muted-foreground mt-3 max-w-2xl">
             設定應用程式名稱、識別資訊，以及 OAuth 授權完成後允許返回的網址。
           </p>
         </header>
@@ -234,7 +252,7 @@ export default function ApplicationPage() {
           />
 
           <div className="space-y-2">
-            <label className="font-medium text-sm" htmlFor="application-name">
+            <label className="text-sm font-medium" htmlFor="application-name">
               應用程式名稱
             </label>
             <Input
@@ -250,7 +268,7 @@ export default function ApplicationPage() {
           </div>
 
           <div className="space-y-2">
-            <p className="font-medium text-sm">應用程式類型</p>
+            <p className="text-sm font-medium">應用程式類型</p>
             <Badge className="h-7 px-3" variant="secondary">
               {applicationType === 'native' ? '原生應用程式' : 'Web 應用程式'}
             </Badge>
@@ -258,11 +276,19 @@ export default function ApplicationPage() {
               應用程式類型建立後無法變更。原生應用程式可使用深度連結。
             </p>
           </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">客戶端驗證</p>
+            <Badge variant="secondary">
+              {settings?.authentication === 'none'
+                ? 'Public（PKCE）'
+                : 'Confidential（Client Secret）'}
+            </Badge>
+          </div>
 
           <div className="space-y-2">
-            <p className="font-medium text-sm">應用程式 ID</p>
-            <div className="flex min-h-11 items-center rounded-lg bg-muted/60 px-3 py-2">
-              <code className="select-all break-all text-sm">
+            <p className="text-sm font-medium">應用程式 ID</p>
+            <div className="bg-muted/60 flex min-h-11 items-center rounded-lg px-3 py-2">
+              <code className="text-sm break-all select-all">
                 {data.client_id}
               </code>
             </div>
@@ -272,7 +298,7 @@ export default function ApplicationPage() {
           </div>
 
           <div className="space-y-2">
-            <p className="font-medium text-sm">重新導向 URI</p>
+            <p className="text-sm font-medium">重新導向 URI</p>
             <div className="space-y-2">
               {currentRedirectUriFields.map((redirectUri, index) => (
                 <div key={redirectUri.id}>
@@ -315,7 +341,7 @@ export default function ApplicationPage() {
                     </Button>
                   </div>
                   {redirectUriError?.index === index && (
-                    <p className="mt-1 text-destructive text-xs">
+                    <p className="text-destructive mt-1 text-xs">
                       {redirectUriError.message}
                     </p>
                   )}
@@ -339,7 +365,7 @@ export default function ApplicationPage() {
             <p className="text-muted-foreground text-xs">
               {applicationType === 'native'
                 ? '可使用 HTTPS、HTTP loopback URI，或 com.example.app:/callback 格式的深度連結。'
-                : '使用 HTTPS；本機開發可使用 localhost、127.0.0.1 或 [::1] 的 HTTP URI。'}
+                : '使用 HTTPS URI，或供本機開發使用的 HTTP loopback URI。'}
             </p>
           </div>
 
@@ -359,21 +385,21 @@ export default function ApplicationPage() {
         </form>
 
         <section className="pt-10">
-          <h2 className="font-semibold text-2xl tracking-tight">
+          <h2 className="text-2xl font-semibold tracking-tight">
             客戶端 Token
           </h2>
-          <p className="mt-2 text-muted-foreground text-sm">
+          <p className="text-muted-foreground mt-2 text-sm">
             Token 只會在重設成功後顯示一次。重設後，舊 Token 會立即失效。
           </p>
 
           <div className="mt-6 space-y-2">
-            <p className="font-medium text-sm">Token</p>
+            <p className="text-sm font-medium">Token</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg bg-muted/60 px-3 py-2">
+              <div className="bg-muted/60 flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-3 py-2">
                 <code
                   className={
                     token
-                      ? 'select-all break-all text-sm'
+                      ? 'text-sm break-all select-all'
                       : 'text-muted-foreground text-sm'
                   }
                 >
@@ -396,7 +422,7 @@ export default function ApplicationPage() {
                 </Button>
               )}
               <Button
-                disabled={data.public || isResetting}
+                disabled={settings?.authentication === 'none' || isResetting}
                 onClick={() => setIsResetDialogOpen(true)}
                 type="button"
                 variant="destructive"
@@ -405,7 +431,7 @@ export default function ApplicationPage() {
                 重設 Token
               </Button>
             </div>
-            {data.public && (
+            {settings?.authentication === 'none' && (
               <p className="text-muted-foreground text-xs">
                 公開應用程式不能使用客戶端 Token。
               </p>
@@ -413,10 +439,20 @@ export default function ApplicationPage() {
           </div>
         </section>
 
-        <OAuthUrlGenerator
-          clientId={data.client_id}
-          redirectUris={currentRedirectUris}
-        />
+        {settings && (
+          <ClientCredentialsSetup
+            clientId={data.client_id}
+            settings={settings}
+          />
+        )}
+
+        {settings && (
+          <OAuthUrlGenerator
+            allowedScopes={settings.signInScopes}
+            clientId={data.client_id}
+            redirectUris={currentRedirectUris}
+          />
+        )}
       </main>
 
       <AlertDialog onOpenChange={setIsResetDialogOpen} open={isResetDialogOpen}>

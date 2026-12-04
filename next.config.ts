@@ -1,14 +1,18 @@
-import './src/env';
+import "./src/env";
 
-import type { NextConfig } from 'next';
+import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  experimental: {
+    agentUpgrade: false,
+  },
+  agentRules: false,
   images: {
     unoptimized: true,
   },
-  output: 'standalone',
+  output: "standalone",
   typescript: {
-    tsconfigPath: './tsconfig.app.json',
+    tsconfigPath: "./tsconfig.app.json",
   },
 };
 

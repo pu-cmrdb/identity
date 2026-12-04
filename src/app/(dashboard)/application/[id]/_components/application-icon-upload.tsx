@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { authClient } from '@/server/auth/client';
 
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_ICON_SIZE = 1024 * 1024;
@@ -55,13 +54,17 @@ export function ApplicationIconUpload({
     setIsUploading(true);
     try {
       const nextLogoUri = await readAsDataUrl(file);
-      const result = await authClient.oauth2.updateClient({
-        client_id: clientId,
-        update: { logo_uri: nextLogoUri },
-      });
+      const response = await fetch(
+        `/api/clients/${encodeURIComponent(clientId)}`,
+        {
+          body: JSON.stringify({ logoUri: nextLogoUri }),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'PATCH',
+        },
+      );
 
-      if (result.error) {
-        throw new Error(result.error.message);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
       setUploadedLogoUri(nextLogoUri);
@@ -83,7 +86,7 @@ export function ApplicationIconUpload({
 
   return (
     <div className="space-y-3">
-      <p className="font-medium text-sm">應用程式圖示</p>
+      <p className="text-sm font-medium">應用程式圖示</p>
       <div className="flex items-center gap-4">
         <Avatar className="size-20 rounded-2xl">
           <AvatarImage

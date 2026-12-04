@@ -44,7 +44,7 @@ export default async function proxy(request: NextRequest) {
 
   if (!session) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('continue', pathname);
+    loginUrl.searchParams.set('callbackURL', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
